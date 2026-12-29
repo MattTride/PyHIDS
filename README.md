@@ -8,7 +8,7 @@
 
 ## 下载
 
-[PyHIDS v1.3.0 发布说明](https://github.com/MattTride/PyHIDS/releases/tag/v1.3.0) · [全部版本](https://github.com/MattTride/PyHIDS/releases)
+[PyHIDS v1.3.1 发布说明](https://github.com/MattTride/PyHIDS/releases/tag/v1.3.1) · [全部版本](https://github.com/MattTride/PyHIDS/releases)
 
 | 平台 | 下载 | 校验 |
 | --- | --- | --- |
@@ -300,8 +300,8 @@ dist/PyHIDS.app/Contents/MacOS/PyHIDS check
 发布带下载包的版本：推送一个 `v` 开头的标签，即可触发 GitHub Actions 分别在 Windows 和 macOS 上构建并发布到对应的 GitHub Release：
 
 ```bash
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.3.1
+git push origin v1.3.1
 ```
 
 也可以在 GitHub 仓库的 Actions 页面手动运行「Build release packages」。构建流程会先执行完整测试，测试不通过则不会产出安装包。
@@ -396,7 +396,7 @@ a Docker container, and a double-clickable desktop application.
 
 ## Download
 
-[PyHIDS v1.3.0 release notes](https://github.com/MattTride/PyHIDS/releases/tag/v1.3.0) · [All releases](https://github.com/MattTride/PyHIDS/releases)
+[PyHIDS v1.3.1 release notes](https://github.com/MattTride/PyHIDS/releases/tag/v1.3.1) · [All releases](https://github.com/MattTride/PyHIDS/releases)
 
 | Platform | Download | Checksum |
 | --- | --- | --- |
@@ -656,8 +656,8 @@ To publish a downloadable package, push a `v` tag — GitHub Actions builds on
 macOS and Windows and attaches both packages to the matching GitHub Release:
 
 ```bash
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.3.1
+git push origin v1.3.1
 ```
 
 The workflow runs the full test suite before packaging, so a failing test means

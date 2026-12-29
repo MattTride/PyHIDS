@@ -19,7 +19,7 @@ def check(command, root):
     config.write_text(json.dumps({"paths": [str(watched)]}), encoding="utf-8")
     env = {k: v for k, v in os.environ.items() if not k.startswith("PYHIDS_")}
     env.update(PYHIDS_DATA_DIR=str(data), PYHIDS_CONFIG_PATH=str(config),
-               PYHIDS_NO_BROWSER="1", PYTHONIOENCODING="utf-8")
+               PYHIDS_NO_BROWSER="1", PYTHONIOENCODING="cp1252" if sys.platform == "win32" else "utf-8")
     server = subprocess.Popen(command, cwd=root, env=env)
     log = data / "pyhids.log"
     try:

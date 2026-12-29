@@ -1,7 +1,7 @@
 services:
   pyhids:
     build: .
-    image: pyhids:1.3.0
+    image: pyhids:1.3.1
     container_name: pyhids
     ports:
       - "8000:8000"
