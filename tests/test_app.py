@@ -150,3 +150,14 @@ def test_setup_logging_also_writes_to_a_file(tmp_path):
     finally:
         # 还原成只有 stdout 的配置，免得影响后续测试
         setup_logging("INFO")
+
+
+def test_windows_first_run_watches_the_native_hosts_file(tmp_path, monkeypatch):
+    import yaml
+    env = _isolated_env(monkeypatch)
+    monkeypatch.setattr(sys, "platform", "win32")
+    env["SystemRoot"] = str(tmp_path / "Windows")
+    app.bootstrap(tmp_path)
+    data = yaml.safe_load((tmp_path / "watchlist.yaml").read_text(encoding="utf-8"))
+    assert data["paths"] == [str(tmp_path / "Windows" / "System32" / "drivers" / "etc" / "hosts")]
+    assert data["algorithm"] == "sha256"

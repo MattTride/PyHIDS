@@ -8,7 +8,7 @@ import sys
 
 from PyInstaller.utils.hooks import collect_submodules
 
-VERSION = "1.2.2"
+VERSION = "1.3.0"
 
 # uvicorn 用字符串按名字动态 import 它的 loop / protocol 实现，静态分析看不见，
 # 必须整包收进来；watchdog 同理（不同平台用不同的 observer 后端）。
@@ -38,9 +38,8 @@ exe = EXE(
     debug=False,
     strip=False,
     upx=False,
-    # False = 不弹终端窗口。从终端运行内部二进制时 stdout 仍然正常输出，
-    # 所以 `PyHIDS.app/Contents/MacOS/PyHIDS check` 这种 CLI 用法不受影响。
-    console=False,
+    # Windows uses the console as a visible stop control for the local server.
+    console=sys.platform == "win32",
 )
 
 coll = COLLECT(

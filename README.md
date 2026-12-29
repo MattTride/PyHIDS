@@ -8,15 +8,17 @@
 
 ## 下载
 
-[![Download for macOS](https://img.shields.io/badge/Download-macOS-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-macOS.zip)
+[PyHIDS v1.3.0 发布说明](https://github.com/MattTride/PyHIDS/releases/tag/v1.3.0) · [全部版本](https://github.com/MattTride/PyHIDS/releases)
 
-[下载 PyHIDS-macOS.zip](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-macOS.zip)，解压后双击 `PyHIDS.app`；若提示「来自未识别的开发者」，右键点图标选「打开」。
+| 平台 | 下载 | 校验 |
+| --- | --- | --- |
+| Windows x64 | [PyHIDS-Windows.zip](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-Windows.zip) | [SHA-256](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-Windows.zip.sha256) |
+| macOS Apple Silicon | [PyHIDS-macOS.zip](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-macOS.zip) | [SHA-256](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-macOS.zip.sha256) |
 
-双击启动后应用会自动建立基线、开启实时文件监控、启动仪表盘并打开浏览器，目标机器不需要安装 Python。
-
-> 安装包由 GitHub Actions 在推送 `v*` 版本标签时自动在 macOS 机器上构建（见 [`.github/workflows/release.yml`](.github/workflows/release.yml)），二进制不提交进仓库。
->
-> 目前只提供 macOS 安装包。应用本身是跨平台的，Windows 和 Linux 用户可参照 [打包说明](#打包说明) 从源码自行打包。
+- **Windows** 请完整解压，保留 `_internal` 目录，双击 `PyHIDS.exe`。保持控制台开启，按 Ctrl+C 停止服务。首次运行默认监测 Windows 的 hosts 文件。
+- **macOS** 解压并打开 `PyHIDS.app`。默认监测主机与 SSH 配置文件。
+- 两个平台均内置 Python。首次启动会建立基线，随后启动文件监控并在浏览器打开本地仪表盘。已有的配置会保留。
+- 下载包未经开发者证书签名，macOS 版未经过 Apple 公证。请在运行前核对压缩包的 SHA-256。Linux 可按[打包说明](#打包说明)自行构建。
 
 ## 项目特点
 
@@ -239,7 +241,7 @@ pyhids serve --host 127.0.0.1 --port 8000
 ├── docs/dashboard.png          # 仪表盘截图
 ├── launcher.py                 # PyInstaller 入口脚本
 ├── pyhids.spec                 # PyInstaller 打包配置
-├── .github/workflows/          # GitHub Actions：打 tag 自动构建 macOS 安装包
+├── .github/workflows/          # GitHub Actions：打 tag 自动构建 Windows 与 macOS 安装包
 ├── Dockerfile                  # 容器镜像定义
 ├── docker-compose.yml          # 容器编排（端口与挂卷）
 ├── pyproject.toml              # 包元数据与依赖
@@ -295,11 +297,11 @@ dist/PyHIDS.app/Contents/MacOS/PyHIDS check
 
 在其他平台上执行同样的命令即可得到对应产物：Windows 和 Linux 上 `dist/PyHIDS/` 是一个目录，其中 `PyHIDS`（Windows 为 `PyHIDS.exe`）是可执行文件。
 
-发布带下载包的版本：推送一个 `v` 开头的标签，即可触发 GitHub Actions 在 macOS 上构建并发布到对应的 GitHub Release：
+发布带下载包的版本：推送一个 `v` 开头的标签，即可触发 GitHub Actions 分别在 Windows 和 macOS 上构建并发布到对应的 GitHub Release：
 
 ```bash
-git tag v1.2.1
-git push origin v1.2.1
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
 也可以在 GitHub 仓库的 Actions 页面手动运行「Build release packages」。构建流程会先执行完整测试，测试不通过则不会产出安装包。
@@ -394,19 +396,17 @@ a Docker container, and a double-clickable desktop application.
 
 ## Download
 
-[![Download for macOS](https://img.shields.io/badge/Download-macOS-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-macOS.zip)
+[PyHIDS v1.3.0 release notes](https://github.com/MattTride/PyHIDS/releases/tag/v1.3.0) · [All releases](https://github.com/MattTride/PyHIDS/releases)
 
-[PyHIDS-macOS.zip](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-macOS.zip) — unzip and double-click `PyHIDS.app`. If macOS reports an unidentified developer, right-click the icon and choose "Open".
+| Platform | Download | Checksum |
+| --- | --- | --- |
+| Windows x64 | [PyHIDS-Windows.zip](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-Windows.zip) | [SHA-256](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-Windows.zip.sha256) |
+| macOS Apple Silicon | [PyHIDS-macOS.zip](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-macOS.zip) | [SHA-256](https://github.com/MattTride/PyHIDS/releases/latest/download/PyHIDS-macOS.zip.sha256) |
 
-On launch the app builds a baseline, starts the real-time file watcher, serves
-the dashboard and opens your browser. No Python installation is required.
-
-> Packages are built by GitHub Actions on a real macOS runner whenever a `v*`
-> tag is pushed (see [`.github/workflows/release.yml`](.github/workflows/release.yml));
-> binaries are not committed to the repository.
->
-> Only a macOS package is published. The application itself is cross-platform —
-> Windows and Linux users can build their own, see [Packaging](#packaging).
+- **Windows** Extract the entire folder and keep `_internal` next to `PyHIDS.exe`. Launch the executable and keep its console open. Press Ctrl+C to stop. New installations monitor the Windows hosts file by default.
+- **macOS** Extract and launch `PyHIDS.app`.
+- Both packages include Python. First launch builds a baseline, starts the file watcher and opens a local dashboard. Existing configuration is preserved.
+- Verify the ZIP checksum before launch. The packages have no publisher signature or Apple notarization. For Linux, see [Packaging](#packaging).
 
 ## Features
 
@@ -653,11 +653,11 @@ The same command works on other platforms: on Windows and Linux the result is a
 Windows).
 
 To publish a downloadable package, push a `v` tag — GitHub Actions builds on
-macOS and attaches the result to the matching GitHub Release:
+macOS and Windows and attaches both packages to the matching GitHub Release:
 
 ```bash
-git tag v1.2.1
-git push origin v1.2.1
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
 The workflow runs the full test suite before packaging, so a failing test means

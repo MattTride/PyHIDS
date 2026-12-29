@@ -1,57 +1,91 @@
 name: Build release packages
 
-# 在真实的 macOS runner 上打包桌面应用（PyInstaller 无法交叉编译）。
-# 触发方式：推送 `v` 开头的版本标签，或在 Actions 页面手动运行。
-# 打标签触发时，产物会自动附加到对应的 GitHub Release，
-# README 里指向 "latest release" 的下载链接才能生效。
-#
-# 目前只构建 macOS 包。Windows 用户可从源码自行打包（见 README「打包说明」），
-# 应用本身是跨平台的。
-
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
-    name: Build macOS package
-    runs-on: macos-latest
+    name: Package ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            platform: macOS
+          - os: windows-latest
+            platform: Windows
     env:
-      ASSET: PyHIDS-macOS.zip
+      ASSET: PyHIDS-${{ matrix.platform }}.zip
+      PYTHONUTF8: "1"
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-
-      - name: Install project and build tooling
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
-
-      # 先跑测试再打包：与其发布一个坏掉的安装包，不如让构建直接失败
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller
       - name: Run tests
         run: python -m pytest -q
-
-      - name: Build macOS .app
+      - name: Build and test macOS app
+        if: runner.os == 'macOS'
         run: |
-          pyinstaller --noconfirm pyhids.spec
-          ditto -c -k --keepParent "dist/PyHIDS.app" "$ASSET"
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+          test "$(uname -m)" = arm64
+          python -m PyInstaller --clean --noconfirm pyhids.spec
+          python scripts/check_package.py dist/PyHIDS.app/Contents/MacOS/PyHIDS
+          ditto -c -k --keepParent dist/PyHIDS.app "$ASSET"
+      - name: Build and test Windows executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m PyInstaller --clean --noconfirm pyhids.spec
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python scripts/check_package.py dist/PyHIDS/PyHIDS.exe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Compress-Archive -LiteralPath dist/PyHIDS -DestinationPath $env:ASSET
+      - uses: actions/upload-artifact@v7
         with:
-          name: ${{ env.ASSET }}
+          name: ${{ matrix.platform }}
           path: ${{ env.ASSET }}
+          if-no-files-found: error
+          compression-level: 0
 
-      - name: Attach to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
         with:
-          files: ${{ env.ASSET }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Verify both archives and publish together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: packages
+        run: |
+          set -euo pipefail
+          for package in PyHIDS-macOS.zip PyHIDS-Windows.zip; do
+            unzip -tq "$package"
+            sha256sum "$package" > "$package.sha256"
+          done
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "PyHIDS $GITHUB_REF_NAME" --notes-file ../RELEASE_NOTES.md \
+            PyHIDS-{macOS,Windows}.zip{,.sha256}

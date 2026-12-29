@@ -70,7 +70,16 @@ def bootstrap(data_dir: Path | None = None) -> Path:
 
     config_path = data_dir / "watchlist.yaml"
     if not config_path.exists():
-        shutil.copy(resource_path(DEFAULT_CONFIG_RESOURCE), config_path)
+        template = resource_path(DEFAULT_CONFIG_RESOURCE)
+        if sys.platform == "win32":
+            import yaml
+
+            defaults = yaml.safe_load(template.read_text(encoding="utf-8"))
+            system = Path(os.environ.get("SystemRoot", "C:/Windows"))
+            defaults["paths"] = [str(system / "System32" / "drivers" / "etc" / "hosts")]
+            config_path.write_text(yaml.safe_dump(defaults, sort_keys=False), encoding="utf-8")
+        else:
+            shutil.copy(template, config_path)
         logger.info("已生成默认配置 %s", config_path)
 
     os.environ.setdefault("PYHIDS_DB_PATH", str(data_dir / "events.db"))
@@ -174,7 +183,9 @@ def run_app() -> None:
     start_watcher()
 
     port = find_free_port()
-    open_browser_when_ready(port)
+    if os.getenv("PYHIDS_NO_BROWSER") != "1":
+        open_browser_when_ready(port)
+    logger.info("Dashboard http://127.0.0.1:%s", port)
 
     # 传 app 对象而不是 "pyhids.web:app" 字符串：字符串形式要靠运行时按名字
     # import，PyInstaller 的静态分析看不到这条依赖，打包后会找不到模块。
@@ -182,7 +193,7 @@ def run_app() -> None:
     from pyhids.web import app
 
     print(f"{APP_NAME} 仪表盘：http://127.0.0.1:{port}")
-    uvicorn.run(app, host="127.0.0.1", port=port, log_level="info")
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level="info", log_config=None, access_log=False)
 
 
 def main() -> None:
