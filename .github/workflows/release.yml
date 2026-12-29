@@ -4,6 +4,19 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: Apple Silicon build image
+        type: choice
+        required: true
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-15
+      mac_only:
+        description: Build only the macOS artifact
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,16 +28,12 @@ concurrency:
 jobs:
   build:
     name: Package ${{ matrix.platform }}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ matrix.platform == 'Windows' && 'windows-latest' || inputs.macos_runner || 'macos-latest' }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: macos-latest
-            platform: macOS
-          - os: windows-latest
-            platform: Windows
+        platform: ${{ fromJSON(inputs.mac_only && '["macOS"]' || '["macOS","Windows"]') }}
     env:
       ASSET: PyHIDS-${{ matrix.platform }}.zip
       PYTHONUTF8: "1"
@@ -64,7 +73,7 @@ jobs:
 
   publish:
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
       contents: write
