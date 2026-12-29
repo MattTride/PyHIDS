@@ -12,11 +12,12 @@ import logging
 import re
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
 from pyhids.store import Event
+from pyhids.window import first_window
 
 logger = logging.getLogger(__name__)
 
@@ -160,21 +161,16 @@ def detect_privilege_abuse(
         if event.result == "fail" and event.reason != "not_in_sudoers":
             fails_by_user[event.user].append(event.timestamp)
 
-    window = timedelta(seconds=window_seconds)
     for user, timestamps in fails_by_user.items():
-        timestamps.sort()
-        for window_end in timestamps:
-            window_start = window_end - window
-            in_window = [t for t in timestamps if window_start <= t <= window_end]
-            if len(in_window) >= threshold:
-                detected.append(PrivilegeAbuse(
-                    user=user,
-                    kind="burst",
-                    fail_count=len(in_window),
-                    window_start=min(in_window),
-                    window_end=window_end,
-                ))
-                break
+        in_window = first_window(timestamps, window_seconds, threshold)
+        if in_window:
+            detected.append(PrivilegeAbuse(
+                user=user,
+                kind="burst",
+                fail_count=len(in_window),
+                window_start=in_window[0],
+                window_end=in_window[-1],
+            ))
 
     return detected
 

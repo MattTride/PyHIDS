@@ -90,6 +90,7 @@ def query_events(
         source: str | None = None,
         severity: str | None = None,
         db_path: Path = DEFAULT_DB_PATH,
+        q: str | None = None,
 ) -> list[Event]:
     """查询最近的事件，按时间倒序。source / severity 可选过滤（None=不过滤）。
 
@@ -106,12 +107,16 @@ def query_events(
         clauses.append("severity = ?")
         params.append(severity)
 
+    if q and q.strip():
+        clauses.append("instr(lower(summary), lower(?)) > 0")
+        params.append(q.strip())
+
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     SQL = f"""
         SELECT detected_at, source, severity, summary, payload
         FROM events
         {where}
-        ORDER BY detected_at DESC
+        ORDER BY detected_at DESC, id DESC
         LIMIT ? OFFSET ?
     """
     params.append(limit)

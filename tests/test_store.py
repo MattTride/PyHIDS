@@ -277,3 +277,14 @@ def test_query_events_offset_beyond_the_end_returns_nothing(tmp_path):
     insert_event(_sample_event("唯一一条"), db_path)
 
     assert query_events(limit=10, offset=99, db_path=db_path) == []
+
+
+def test_summary_search_is_literal_and_orders_equal_times_by_newest_id(tmp_path):
+    db = tmp_path / "events.db"
+    init_db(db)
+    for text in ["A_25% 旧", "A_250", "a_25% 新"]:
+        insert_event(_sample_event(text), db)
+    matches = query_events(db_path=db, q=" A_25% ", severity="critical")
+    assert [e.summary for e in matches] == ["a_25% 新", "A_25% 旧"]
+    assert query_events(db_path=db, q="新", source="ssh_brute_force") == []
+    assert query_events(db_path=db, q="新")[0].summary == "a_25% 新"

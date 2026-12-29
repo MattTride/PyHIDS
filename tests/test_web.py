@@ -92,3 +92,27 @@ def test_cursor_stream_emits_a_new_message_only_when_the_cursor_moves(monkeypatc
 
 def test_stream_route_is_registered():
     assert "/api/stream" in {route.path for route in web.app.routes}
+
+
+def test_bad_pagination_does_not_query_database(monkeypatch):
+    def unexpected(**kwargs):
+        raise AssertionError("invalid query reached SQLite")
+
+    monkeypatch.setattr(web, "query_events", unexpected)
+    for params in ({"limit": 0}, {"limit": 501}, {"offset": -1}, {"q": "x" * 201}):
+        assert client.get("/api/events", params=params).status_code == 422
+
+
+def test_search_and_dashboard(monkeypatch):
+    captured = {}
+    def query(**kwargs):
+        captured.update(kwargs)
+        return []
+
+    monkeypatch.setattr(web, "query_events", query)
+    assert client.get("/api/events", params={"q": "主机"}).json() == []
+    assert captured["q"] == "主机"
+    page = client.get("/").text
+    assert "innerHTML" not in page
+    assert "cell.textContent" in page
+    assert "导出本页 JSON" in page

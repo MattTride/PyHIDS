@@ -4,7 +4,6 @@ pyhids.ssh_check —— SSH 暴破检测
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import timedelta
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional
@@ -14,6 +13,7 @@ import logging
 import re
 
 from pyhids.store import Event
+from pyhids.window import first_window
 
 logger = logging.getLogger(__name__)
 
@@ -84,20 +84,14 @@ def detect_brute_force(
 
     detected = []
     for ip, timestamps in fails_by_ip.items():
-        timestamps.sort()
-        window = timedelta(seconds=window_seconds)
-        for i in range(len(timestamps)):
-            window_end = timestamps[i]
-            window_start = window_end - window
-            in_window = [t for t in timestamps if window_start <= t <= window_end]
-            if len(in_window) >= threshold:
-                detected.append(BruteForceAttempt(
-                    ip=ip,
-                    fail_count=len(in_window),
-                    window_start=min(in_window),
-                    window_end=window_end,
-                ))
-                break
+        in_window = first_window(timestamps, window_seconds, threshold)
+        if in_window:
+            detected.append(BruteForceAttempt(
+                ip=ip,
+                fail_count=len(in_window),
+                window_start=in_window[0],
+                window_end=in_window[-1],
+            ))
     return detected
 
 def parse_log_file(path: str | Path) -> list[SSHEvent]:

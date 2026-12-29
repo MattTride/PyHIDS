@@ -2,6 +2,8 @@
 
 一个用 Python 编写的轻量级主机入侵检测系统（HIDS），定位类似简化版的 OSSEC / Wazuh，运行在单台主机上。它持续核对关键文件的 SHA-256 指纹、解析系统认证日志，检测文件篡改、SSH 暴力破解和 sudo / su 提权滥用三类风险，发现异常后写入本地数据库、推送告警，并在网页仪表盘上实时展示。项目提供命令行、Docker 容器和双击即用的桌面应用三种使用方式。
 
+[![Tests](https://github.com/MattTride/PyHIDS/actions/workflows/tests.yml/badge.svg)](https://github.com/MattTride/PyHIDS/actions/workflows/tests.yml) · [Dashboard guide](#dashboard) · [快速开始](#快速开始) · [查询与导出](#仪表盘说明)
+
 ![PyHIDS 仪表盘](docs/dashboard.png)
 
 ## 下载
@@ -193,6 +195,10 @@ sqlite3 data/events.db "SELECT detected_at, source, severity, summary FROM event
 ```
 
 ## 仪表盘说明
+
+在「摘要」输入 IP、用户名或文件名后按回车，可与来源、等级一起筛选。点击「导出本页 JSON」可保存当前页的事件和完整 payload。分享前请检查其中的路径、账号和主机信息。
+
+`GET /api/events?q=hosts&source=file_integrity&limit=20&offset=0` 按摘要字面匹配，英文 ASCII 字母忽略大小写。`q` 最多 200 个字符，`limit` 为 1–500，`offset` 从 0 开始。
 
 ```bash
 pyhids serve --host 127.0.0.1 --port 8000
@@ -578,6 +584,10 @@ A single event from `/api/events` looks roughly like this:
 ```
 
 ## Dashboard
+
+Enter a filename, username or IP in the summary field and press Enter. Combine it with source and severity filters. The JSON download includes the full payload for each event on the current page. Review paths and account details before sharing.
+
+`GET /api/events?q=hosts&source=file_integrity&limit=20&offset=0` matches literal text in summaries, ignoring ASCII case. The API accepts up to 200 characters in `q`, a `limit` of 1–500 and a nonnegative `offset`.
 
 ```bash
 pyhids serve --host 127.0.0.1 --port 8000
